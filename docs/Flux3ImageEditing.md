@@ -1,5 +1,9 @@
 # FLUX.3 Image Klein editing on a cloud GPU
 
+Open **Tools → FLUX.3 Klein Image Editing** in OneTrainer to set reference
+images, the edit prompt, resize, and output path. Enter an SSH host to run
+on a cloud GPU. The window shows inference logs and previews the saved edit.
+
 Clone this repository into the directory used by OneTrainer Cloud. For a fresh
 cloud install, the default clone command already uses this repository. If an
 existing cloud profile has a saved install command, use the clone command below

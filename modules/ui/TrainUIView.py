@@ -10,6 +10,7 @@ from modules.ui.CloudTabView import CloudTabView
 from modules.ui.ConceptTabController import ConceptTabController
 from modules.ui.ConceptTabView import ConceptTabView
 from modules.ui.ConvertModelUIView import ConvertModelUIView
+from modules.ui.Flux3EditWindow import Flux3EditWindow
 from modules.ui.GeneralTabController import GeneralTabController
 from modules.ui.GeneralTabView import GeneralTabView
 from modules.ui.LoraTabController import LoraTabController
@@ -124,6 +125,10 @@ class BaseTrainUIView(ABC):
     def open_sampling_tool(self): pass
 
     @abstractmethod
+    def open_flux3_edit_tool(self):
+        window = Flux3EditWindow(self, self.controller.train_config.cloud.onetrainer_dir)
+        self.wait_window(window)
+
     def open_manual_sample_window(self): pass
 
     @abstractmethod
@@ -310,6 +315,10 @@ class BaseTrainUIView(ABC):
                          tooltip="Open the profiling tools.")
         self.components.button(frame, 4, 1, "Open", self.open_profiling_tool)
 
+        self.components.label(frame, 5, 0, "FLUX.3 Klein Image Editing",
+                         tooltip="Edit reference images locally or on a cloud GPU")
+        self.components.button(frame, 5, 1, "Open", self.open_flux3_edit_tool)
+
 
 class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
     def __init__(self):
@@ -450,6 +459,10 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
 
     def open_sampling_tool(self):
         self.controller.open_sampling_tool(self, SampleWindowView)
+
+    def open_flux3_edit_tool(self):
+        window = Flux3EditWindow(self, self.controller.train_config.cloud.onetrainer_dir)
+        self.wait_window(window)
 
     def open_manual_sample_window(self):
         self.controller.open_manual_sample_window(self, SampleWindowView)

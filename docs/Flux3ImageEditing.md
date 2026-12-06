@@ -44,5 +44,29 @@ Diffusers reports approximately 39 GB of model weights in this configuration.
 Allow extra VRAM for activations, or use `--cpu-offload` with sufficient host RAM
 and GPU memory for the largest component. See the [Diffusers FLUX.3 guide](https://huggingface.co/docs/diffusers/v0.42.0/en/api/pipelines/flux3).
 
-The editing command is an inference entry point on the cloud host. Use
-OneTrainer's existing Cloud tab for its supported training models.
+## Run from your own machine
+
+Once the cloud checkout and inference environment are installed, use an SSH
+destination from your local machine. Local reference paths are uploaded to a
+temporary cloud directory. HTTP(S) references are fetched by the cloud host.
+The command saves the result locally and removes the staged files.
+
+```bash
+python scripts/flux3_edit.py \
+  --ssh my-cloud-gpu \
+  --image "/path/on/this/machine/input.png" \
+  --prompt "Turn the scene into a moonlit night." \
+  --total-pixel-resize-mp 1 \
+  --output edits/moonlit.png
+```
+
+The remote checkout defaults to `/workspace/OneTrainer`. Set `--remote-repo`
+or `--remote-python` if your cloud setup uses different locations. Configure
+the SSH port and key in your SSH config if needed.
+
+**Total Pixel Resize (MP)** is optional. Omit the flag or pass
+`--total-pixel-resize-mp ""` to leave reference sizes to the default Klein
+workflow, including its built-in size limits. A number such as `1` resizes
+each reference to about one million pixels, retaining its aspect ratio and
+rounding to the model's 16-pixel grid. The first resized reference sets the
+output dimensions.

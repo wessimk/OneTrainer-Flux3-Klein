@@ -1,5 +1,6 @@
 import secrets as pysecrets
 import time
+from ipaddress import ip_address
 
 from modules.cloud.LinuxCloud import LinuxCloud
 from modules.util.config.TrainConfig import TrainConfig
@@ -20,18 +21,34 @@ class RunpodCloud(LinuxCloud):
         while True:
             if (pod:=runpod.get_pod(secrets.id)) is None and not resumed:
                 raise ValueError(f"Runpod {secrets.id} does not exist")
-            if pod and pod['desiredStatus'] == "EXITED":
-                self._start()
-                #In edge cases runpod returns incorrect information for resumed pods:
-                #The pod id seems to disappear for a while, and on recently stopped pods the old public IP and port is still being reported
-                #Therefore, on resumed pods, iterate until there is a successful connection
-                resumed=True
-            elif pod and (runtime:=pod['runtime']) is not None and 'ports' in runtime and runtime['ports'] is not None:
-                for port in runtime['ports']:
-                    if port['isIpPublic']:
-                        secrets.host=port['ip']
-                        secrets.port=port['publicPort']
+            if pod:
+                status = (pod.get("status") or pod.get("desiredStatus") or "").upper()
+                if status in ("ERROR", "TERMINATED"):
+                    raise ValueError(f"RunPod {secrets.id} is in state {status}")
+                if status in ("EXITED", "STOPPED"):
+                    if not resumed:
+                        self._start()
+                        resumed = True
+                elif status not in ("PROVISIONING", "STARTING", "STOPPING"):
+                    for port in (pod.get("runtime") or {}).get("ports") or []:
+                        private_port = port.get("private", port.get("privatePort"))
+                        public_port = port.get("public", port.get("publicPort"))
+                        host = port.get("ip")
+                        if private_port != 22 or not public_port or not host:
+                            continue
+                        is_public = port.get("isIpPublic")
+                        if is_public is None:
+                            try:
+                                is_public = ip_address(host).is_global
+                            except ValueError:
+                                continue
+                        if not is_public:
+                            continue
+
+                        secrets.host = host
+                        secrets.port = public_port
                         if resumed:
+                            # A resumed pod may briefly report its previous SSH mapping.
                             try:
                                 super()._connect()
                             except Exception:
@@ -88,7 +105,7 @@ class RunpodCloud(LinuxCloud):
         runpod.stop_pod(self.config.secrets.cloud.id)
 
     def _start(self):
-        runpod.resume_pod(self.config.secrets.cloud.id,gpu_count=1)
+        runpod.resume_pod(self.config.secrets.cloud.id)
 
     def _get_action_cmd(self,action : CloudAction):
         if action == CloudAction.STOP:

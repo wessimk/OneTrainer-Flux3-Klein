@@ -661,6 +661,19 @@ def create_optimizer(
             import inspect
 
             from adv_optm import Muon_adv
+            from torch._dynamo.exc import FailOnRecompileLimitHit
+
+            class MuonAdv(Muon_adv):
+                def step_parameter(self, p, group, i=None):
+                    try:
+                        return super().step_parameter(p, group, i)
+                    except FailOnRecompileLimitHit:
+                        if not group.get("compiled_optimizer"):
+                            raise
+                        # Dynamo failed before executing the compiled update.
+                        group["compiled_optimizer"] = False
+                        print("Muon Advanced reached the recompile limit. Using eager updates for this parameter group.")
+                        return super().step_parameter(p, group, i)
 
             params_for_optimizer, MuonWithAuxAdam = split_parameters_for_muon(model, parameters, config)
 
@@ -684,7 +697,7 @@ def create_optimizer(
                     beta1_adam if beta1_adam is not None else 0.9,
                     beta2_adam if beta2_adam is not None else 0.99
                 )
-            optimizer = Muon_adv(
+            optimizer = MuonAdv(
                 params=params_for_optimizer,
                 lr=config.learning_rate,
                 beta1=optimizer_config.beta1 if optimizer_config.beta1 is not None else 0.9,

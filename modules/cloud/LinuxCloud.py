@@ -152,7 +152,7 @@ class LinuxCloud(BaseCloud):
              && export PYTHONUNBUFFERED=1'
 
         if self.config.secrets.huggingface_token != "":
-            cmd+=f" && export HF_TOKEN={self.config.secrets.huggingface_token}"
+            cmd+=f" && export HF_TOKEN={shlex.quote(self.config.secrets.huggingface_token)}"
         if config.huggingface_cache_dir != "":
             cmd+=f" && export HF_HOME={config.huggingface_cache_dir}"
 
@@ -173,7 +173,10 @@ class LinuxCloud(BaseCloud):
             self.connection.run(cmd,disown=True)
             self.__trail_detached_trainer()
         else:
-            self.connection.run(cmd,in_stream=False)
+            result = self.connection.run(cmd, in_stream=False, warn=True)
+            if result.exited != 0:
+                # The launch command can contain the Hugging Face token.
+                raise RuntimeError(f"Remote training exited with code {result.exited}. See the training log above.")
 
     def __trail_detached_trainer(self):
         cmd=f'tail -f {self.log_file} --pid $(<{self.pid_file})'

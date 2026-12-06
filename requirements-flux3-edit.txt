@@ -1,0 +1,3 @@
+diffusers[torch]==0.42.0
+transformers>=5.5.4,<6
+torchvision

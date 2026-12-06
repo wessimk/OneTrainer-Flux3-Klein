@@ -1,3 +1,7 @@
+## FLUX.3 Image Klein
+
+See the [cloud image-editing workflow](docs/Flux3ImageEditing.md).
+
 # OneTrainer
 
 OneTrainer is a one-stop solution for all your Diffusion training needs.

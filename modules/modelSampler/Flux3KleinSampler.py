@@ -15,6 +15,40 @@ class Flux3KleinSampler(BaseModelSampler):
         super().__init__(train_device, temp_device)
         self.model = model
 
+    def _create_pipeline(self):
+        from diffusers.modular_pipelines import Flux3AutoBlocks
+        from diffusers.modular_pipelines.flux3.modular_pipeline import Flux3ModularPipeline
+
+        model, device = self.model, self.train_device
+
+        class SamplingBlocks(Flux3AutoBlocks):
+            def __call__(self, pipeline, state):
+                for name, block in self.sub_blocks.items():
+                    if name == "text_encoder":
+                        model.materialize_only("text_encoder")
+                    elif name == "denoise":
+                        model.materialize_only("transformer")
+                    elif name == "decode" or (name == "vae_encoder" and state.get("image") is not None):
+                        model.materialize_only("vae")
+                    pipeline, state = block(pipeline, state)
+                return pipeline, state
+
+        class SamplingPipeline(Flux3ModularPipeline):
+            @property
+            def _execution_device(self):
+                # The first registered component can be offloaded during later stages.
+                return device
+
+        blocks = SamplingBlocks()
+        blocks.sub_blocks.pop("prompt_upsampler")
+        pipeline = SamplingPipeline(blocks=blocks)
+        pipeline.update_components(
+            transformer=model.transformer, text_encoder=model.text_encoder,
+            tokenizer=model.processor, vae=model.vae,
+        )
+        pipeline.load_components(names=["scheduler", "guider", "image_processor"])
+        return pipeline
+
     @torch.no_grad()
     def sample(self, sample_config, destination, image_format, video_format, audio_format,
                on_sample=lambda _: None, on_update_progress=lambda _, __: None):
@@ -34,18 +68,25 @@ class Flux3KleinSampler(BaseModelSampler):
         else:
             inputs.update(height=cfg.height, width=cfg.width)
 
-        self.model.materialize("transformer", "text_encoder", "vae")
-        pipeline = self.model.create_pipeline(use_prompt_upsampler=False)
-        pipeline.load_components(names=["scheduler", "guider", "image_processor"])
+        pipeline = self._create_pipeline()
         pipeline.guider = pipeline.guider.new(guidance_scale=cfg.cfg_scale)
 
         on_update_progress(0, cfg.diffusion_steps)
-        result = pipeline(
-            prompt=cfg.prompt, negative_prompt=cfg.negative_prompt,
-            generator=torch.Generator().manual_seed(randbits(63) if cfg.random_seed else cfg.seed),
-            num_inference_steps=cfg.diffusion_steps, output="images",
-            **inputs,
-        )[0]
+        vae = self.model.vae
+        was_tiled = vae.use_tiling
+        vae.enable_tiling()
+        try:
+            result = pipeline(
+                prompt=cfg.prompt, negative_prompt=cfg.negative_prompt,
+                generator=torch.Generator().manual_seed(randbits(63) if cfg.random_seed else cfg.seed),
+                num_inference_steps=cfg.diffusion_steps, output="images",
+                **inputs,
+            )[0]
+        finally:
+            if not was_tiled:
+                vae.disable_tiling()
+            self.model.evict()
+
         output = ModelSamplerOutput(FileType.IMAGE, result)
         self.save_sampler_output(output, destination, image_format, video_format, audio_format)
         on_sample(output)

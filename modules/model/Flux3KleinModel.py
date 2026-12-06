@@ -46,17 +46,10 @@ class Flux3KleinModel(Flux2Model):
             txt_ids=self.prepare_text_ids(text_encoder_output)[0].float(),
         ).sample
 
-    def create_pipeline(self, use_prompt_upsampler=True):
+    def create_pipeline(self):
         from diffusers import ModularPipeline
 
-        if use_prompt_upsampler:
-            pipeline = ModularPipeline.from_pretrained(self.pipeline_source)
-        else:
-            from diffusers.modular_pipelines import Flux3AutoBlocks
-
-            blocks = Flux3AutoBlocks()
-            blocks.sub_blocks.pop("prompt_upsampler")
-            pipeline = blocks.init_pipeline()
+        pipeline = ModularPipeline.from_pretrained(self.pipeline_source)
         pipeline.update_components(
             transformer=self.transformer, text_encoder=self.text_encoder,
             tokenizer=self.processor, vae=self.vae,

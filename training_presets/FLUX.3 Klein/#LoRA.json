@@ -1,0 +1,25 @@
+{
+    "model_type": "FLUX_3_KLEIN",
+    "training_method": "LORA",
+    "base_model_name": "black-forest-labs/flux-3-image-klein-base",
+    "output_model_format": "DIFFUSERS_LORA",
+    "train_dtype": "BFLOAT_16",
+    "output_dtype": "BFLOAT_16",
+    "transformer": {
+        "train": true,
+        "weight_dtype": "BFLOAT_16",
+        "gradient_checkpointing": true
+    },
+    "text_encoder": {
+        "train": false,
+        "weight_dtype": "BFLOAT_16"
+    },
+    "vae": {
+        "weight_dtype": "FLOAT_32"
+    },
+    "text_encoder_sequence_length": 160,
+    "resolution": "512",
+    "learning_rate": 0.0001,
+    "timestep_distribution": "LOGIT_NORMAL",
+    "timestep_shift": 6.93
+}

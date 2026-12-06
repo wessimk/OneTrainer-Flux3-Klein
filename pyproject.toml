@@ -32,7 +32,7 @@ dependencies = [
     "absl-py==2.5.1", # for tensorboard_main.py
 
     # diffusion models
-    "diffusers @ git+https://github.com/huggingface/diffusers.git@578c9b2c6636ab2424a0e56186268b83623656b2",
+    "diffusers==0.42.0",
     "gguf==0.19.0",
     "transformers==5.5.4",
     "sentencepiece==0.2.1",  # transitive dependency of transformers for tokenizer loading

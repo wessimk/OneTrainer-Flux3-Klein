@@ -1,3 +1,5 @@
+import copy
+import hashlib
 import json
 from abc import ABCMeta, abstractmethod
 from pathlib import Path
@@ -6,11 +8,13 @@ from modules.util import path_util
 from modules.util.callbacks.TrainCallbacks import TrainCallbacks
 from modules.util.commands.TrainCommands import TrainCommands
 from modules.util.config.CloudConfig import CloudConfig
+from modules.util.config.SampleConfig import SampleConfig
 from modules.util.config.TrainConfig import (
     TrainConfig,
     get_output_model_destination,
 )
 from modules.util.time_util import get_string_timestamp
+from scripts.flux3_edit import is_url
 
 
 class BaseCloud(metaclass=ABCMeta):
@@ -54,8 +58,11 @@ class BaseCloud(metaclass=ABCMeta):
     def upload_config(self,commands : TrainCommands=None):
         local_config_path=Path(self.config.local_workspace_dir,f"remote_config-{get_string_timestamp()}.json")
         #no need to upload secrets - hugging face token is transferred via environment variable:
+        config_data = self.config.to_pack_dict(secrets=False)
+        if self.config.model_type.is_flux_3_klein():
+            config_data["samples"] = [self.stage_sample_reference(sample).to_dict() for sample in self.config.samples]
         with local_config_path.open(mode="w") as f:
-            json.dump(self.config.to_pack_dict(secrets=False), f, indent=4)
+            json.dump(config_data, f, indent=4)
         self._upload_config_file(local_config_path)
 
         if hasattr(self.config,"local_base_model_name"):
@@ -92,6 +99,26 @@ class BaseCloud(metaclass=ABCMeta):
 
             if hasattr(concept.text,"local_tag_dropout_special_tags"):
                 self.file_sync.sync_up_file(local=Path(concept.text.local_tag_dropout_special_tags),remote=Path(concept.text.tag_dropout_special_tags))
+
+    def stage_sample_reference(self, sample: SampleConfig) -> SampleConfig:
+        reference = sample.image_edit_input.strip()
+        if not self.config.model_type.is_flux_3_klein() or not sample.enabled \
+                or not sample.image_edit_conditioning or not reference or is_url(reference):
+            return sample
+
+        staged = copy.copy(sample)
+        if reference.startswith("cloud:"):
+            staged.image_edit_input = reference.removeprefix("cloud:")
+            return staged
+
+        local = Path(reference).expanduser().resolve()
+        if not local.is_file():
+            raise ValueError(f"Sample reference image does not exist: {local}")
+        name = hashlib.sha256(str(local).encode()).hexdigest() + local.suffix
+        remote = Path(self.config.cloud.remote_dir, "sample_references", name)
+        self.file_sync.sync_up_file(local=local, remote=remote)
+        staged.image_edit_input = remote.as_posix()
+        return staged
 
     @staticmethod
     def _filter_download(config : CloudConfig,path : Path):

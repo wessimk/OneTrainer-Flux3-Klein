@@ -105,7 +105,10 @@ class SampleWindowView(BaseSampleWindowView, QDialog):
             # only enqueues a command for the training thread to execute, so it
             # returns immediately; queueing several is fine, no thread needed.
             if controller.use_external_model:
-                controller.do_sample(self._update_preview, self._update_progress)
+                try:
+                    controller.do_sample(self._update_preview, self._update_progress)
+                except (OSError, ValueError) as exc:
+                    QMessageBox.warning(self, "Sampling Failed", str(exc))
                 return
 
             # Standalone sampling runs the model synchronously, so run it in a

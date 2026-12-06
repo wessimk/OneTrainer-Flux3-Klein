@@ -1,15 +1,9 @@
 import copy
 import os
-import subprocess
-import sys
-from pathlib import Path
-from secrets import randbits
-from uuid import uuid4
 
 from modules.model.BaseModel import BaseModel
 from modules.modelSampler.BaseModelSampler import (
     BaseModelSampler,
-    ModelSamplerOutput,
 )
 from modules.util import create, huggingface_util
 from modules.util.callbacks.TrainCallbacks import TrainCallbacks
@@ -18,15 +12,10 @@ from modules.util.compile_util import init_compile
 from modules.util.config.SampleConfig import SampleConfig
 from modules.util.config.TrainConfig import TrainConfig
 from modules.util.enum.EMAMode import EMAMode
-from modules.util.enum.FileType import FileType
 from modules.util.enum.TrainingMethod import TrainingMethod
 from modules.util.time_util import get_string_timestamp
 
-from scripts.flux3_edit import MODEL
-
 import torch
-
-from PIL import Image
 
 
 class SampleWindowController:
@@ -137,10 +126,6 @@ class SampleWindowController:
     def do_sample(self, on_sample, on_update_progress):
         sample = copy.copy(self.sample)
 
-        if self.get_model_type().is_flux_3_klein() and not self.use_external_model:
-            self.sample_flux3(sample, on_sample, on_update_progress)
-            return
-
         if self.commands:
             self.commands.sample_custom(sample)
         else:
@@ -181,56 +166,3 @@ class SampleWindowController:
                 # the sampler materializes parts on demand; release VRAM now that this
                 # standalone sample window is idle again
                 self.model.evict()
-
-    def sample_flux3(self, sample, on_sample, on_update_progress):
-        config = self.initial_train_config
-        repo = Path(__file__).resolve().parents[2]
-        host = sample.inference_ssh_host.strip()
-        if config.cloud.enabled and not host:
-            raise ValueError("Enter a Cloud SSH host in the sampling settings.")
-
-        executable = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
-        python = Path(sys.executable) if host else repo / ".venv-flux3" / executable
-        if not python.is_file():
-            raise ValueError("Set up .venv-flux3 (see docs/Flux3ImageEditing.md) or enter a Cloud SSH host.")
-
-        reference = sample.image_edit_input.strip()
-        if sample.image_edit_conditioning and not reference:
-            raise ValueError("Choose an input image or turn off image edit conditioning.")
-        if not sample.prompt.strip():
-            raise ValueError("Enter a prompt.")
-
-        image_format = config.sample_image_format
-        filename = f"{get_string_timestamp()}-flux3-{uuid4().hex[:8]}{image_format.extension()}"
-        output = (Path(config.workspace_dir) / "samples" / "custom" / filename).resolve()
-        seed = randbits(63) if sample.random_seed else sample.seed
-        command = [
-            str(python), str(repo / "scripts/flux3_edit.py"), "--prompt", sample.prompt,
-            "--output", str(output), "--seed", str(seed), "--steps", str(sample.diffusion_steps),
-            "--model", config.base_model_name.strip() or MODEL,
-        ]
-        if sample.image_edit_conditioning:
-            command.extend(["--image", reference])
-            if sample.total_pixel_resize_mp is not None:
-                command.extend(["--total-pixel-resize-mp", str(sample.total_pixel_resize_mp)])
-        else:
-            command.append("--text-to-image")
-        if sample.inference_cpu_offload:
-            command.append("--cpu-offload")
-        if host:
-            command.extend(["--ssh", host, "--remote-repo", config.cloud.onetrainer_dir])
-
-        env = os.environ.copy()
-        if config.secrets.huggingface_token and not host:
-            env["HF_TOKEN"] = config.secrets.huggingface_token
-        if config.huggingface_cache_dir and not host:
-            env["HF_HUB_CACHE"] = config.huggingface_cache_dir
-        if config.offline_mode and not host:
-            env["HF_HUB_OFFLINE"] = "1"
-        on_update_progress(0, 1)
-        result = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-        if result.returncode:
-            raise RuntimeError(result.stderr.strip()[-2000:] or f"FLUX.3 exited with code {result.returncode}.")
-        with Image.open(output) as image:
-            on_sample(ModelSamplerOutput(FileType.IMAGE, image.copy()))
-        on_update_progress(1, 1)

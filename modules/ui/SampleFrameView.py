@@ -145,9 +145,16 @@ class BaseSampleFrameView:
             frame, 2, 1, ui_state, "total_pixel_resize_mp", placeholder="Original dimensions", allow_empty=True,
         )
 
+        width_label = self.components.label(frame, 1, 0, "Width")
+        width = self.components.entry(frame, 1, 1, ui_state, "width")
+        height_label = self.components.label(frame, 2, 0, "Height")
+        height = self.components.entry(frame, 2, 1, ui_state, "height")
+
         def show_image_fields(enabled):
             for widget in (image_label, image_entry, resize_label, resize):
-                widget.setVisible(bool(enabled))
+                widget.setVisible(enabled)
+            for widget in (width_label, width, height_label, height):
+                widget.setVisible(not enabled)
 
         conditioning.toggled.connect(show_image_fields)
         show_image_fields(conditioning.isChecked())
@@ -160,10 +167,8 @@ class BaseSampleFrameView:
         self.components.entry(frame, 5, 1, ui_state, "diffusion_steps")
         self.components.label(frame, 6, 0, "Scheduler")
         self.components.label(frame, 6, 1, "Flow Match Euler (checkpoint default)")
-        self.components.label(frame, 7, 0, "Cloud SSH host")
-        self.components.entry(frame, 7, 1, ui_state, "inference_ssh_host", placeholder="Local if blank")
-        self.components.label(frame, 8, 0, "CPU offload")
-        self.components.switch(frame, 8, 1, ui_state, "inference_cpu_offload")
+        self.components.label(frame, 7, 0, "CFG scale")
+        self.components.entry(frame, 7, 1, ui_state, "cfg_scale")
 
 
 class SampleFrameView(BaseSampleFrameView, QWidget):

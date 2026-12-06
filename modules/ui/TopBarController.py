@@ -49,7 +49,6 @@ class TopBarController:
 
     def get_training_methods(self, model_type: ModelType) -> list[tuple[str, TrainingMethod]]:
         labels = {
-            TrainingMethod.INFERENCE: "Inference",
             TrainingMethod.FINE_TUNE: "Fine Tune",
             TrainingMethod.LORA: "LoRA",
             TrainingMethod.EMBEDDING: "Embedding",

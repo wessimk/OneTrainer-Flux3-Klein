@@ -204,6 +204,28 @@ class Flux2Model(BaseModel):
 
         return text_encoder_output
 
+    def predict_flow(self, latent_input, text_encoder_output, timestep, sigma, config):
+        if self.transformer.config.guidance_embeds:
+            guidance = torch.tensor([config.transformer.guidance_scale], device=latent_input.device, dtype=self.train_dtype.torch_dtype())
+            guidance = guidance.expand(latent_input.shape[0])
+        else:
+            guidance = None
+
+        text_ids = self.prepare_text_ids(text_encoder_output)
+        image_ids = self.prepare_latent_image_ids(latent_input)
+        packed_latent_input = self.pack_latents(latent_input)
+
+        return self.transformer(
+            hidden_states=packed_latent_input.to(dtype=self.train_dtype.torch_dtype()),
+            timestep=timestep / 1000,
+            guidance=guidance,
+            encoder_hidden_states=text_encoder_output.to(dtype=self.train_dtype.torch_dtype()),
+            txt_ids=text_ids,
+            img_ids=image_ids,
+            joint_attention_kwargs=None,
+            return_dict=True
+        ).sample
+
     def is_dev(self) -> bool:
         return self.transformer.config.num_attention_heads == 48
 

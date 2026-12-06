@@ -1,3 +1,5 @@
+from copy import copy
+
 
 from modules.util.config.SampleConfig import SampleConfig
 
@@ -41,6 +43,11 @@ class TrainCommands:
         self.__sample_custom_commands.append(sample_params)
         if self.__on_command:
             self.__on_command(self)
+
+    def map_custom_samples(self, transform):
+        commands = copy(self)
+        commands.__sample_custom_commands = [transform(sample) for sample in self.__sample_custom_commands]
+        return commands
 
     def get_and_reset_sample_custom_commands(self) -> list[SampleConfig]:
         sample_custom_commands = self.__sample_custom_commands

@@ -91,8 +91,8 @@ def _get_model_defaults(model_type) -> dict:
         defaults.update({
             "width": 1024,
             "height": 1024,
-            "diffusion_steps": 16,
-            "cfg_scale": 1.0,
+            "diffusion_steps": 50,
+            "cfg_scale": 3.5,
             "noise_scheduler": NoiseScheduler.FLOW_MATCH_EULER,
         })
     elif model_type.is_flux_2():
@@ -207,8 +207,6 @@ class SampleConfig(BaseConfig):
     image_edit_conditioning: bool
     image_edit_input: str
     total_pixel_resize_mp: float | None
-    inference_ssh_host: str
-    inference_cpu_offload: bool
 
     sample_inpainting: bool
     base_image_path: str
@@ -264,8 +262,6 @@ class SampleConfig(BaseConfig):
         data.append(("image_edit_conditioning", bool(model_type and model_type.is_flux_3_klein()), bool, False))
         data.append(("image_edit_input", "", str, False))
         data.append(("total_pixel_resize_mp", None, float, True))
-        data.append(("inference_ssh_host", "", str, False))
-        data.append(("inference_cpu_offload", False, bool, False))
 
         data.append(("sample_inpainting", False, bool, False))
         data.append(("base_image_path", "", str, False))

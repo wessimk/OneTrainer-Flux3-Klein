@@ -55,7 +55,7 @@ class BaseTrainingTabView(ABC):
             self.__setup_pixart_alpha_ui(column_0, column_1, column_2, controller, ui_state)
         elif model_type.is_flux_1():
             self.__setup_flux_ui(column_0, column_1, column_2, controller, ui_state)
-        elif model_type.is_flux_2():
+        elif model_type.is_flux_2() or model_type.is_flux_3_klein():
             self.__setup_flux_2_ui(column_0, column_1, column_2, controller, ui_state)
         elif model_type.is_chroma():
             self.__setup_chroma_ui(column_0, column_1, column_2, controller, ui_state)

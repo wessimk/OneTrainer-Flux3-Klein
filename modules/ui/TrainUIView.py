@@ -97,9 +97,6 @@ class BaseTrainUIView(ABC):
         )
 
     def start_training(self):
-        if self.controller.train_config.model_type.is_flux_3_klein() and self.controller.training_thread is None:
-            self.open_sampling_tool()
-            return
         self.controller.start_training()
 
     def open_tensorboard(self):
@@ -455,7 +452,10 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
         self.controller.open_sampling_tool(self, SampleWindowView)
 
     def open_manual_sample_window(self):
-        self.controller.open_manual_sample_window(self, SampleWindowView)
+        if self.controller.train_config.model_type.is_flux_3_klein() and self.controller.training_thread is None:
+            self.open_sampling_tool()
+        else:
+            self.controller.open_manual_sample_window(self, SampleWindowView)
 
     def wait_window(self, window):
         window.exec()
@@ -630,8 +630,6 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
         if self.sampling_tab:
             self.sampling_tab.refresh_ui()
         self._update_additional_embeddings_tab(model_type)
-        if self.controller.training_thread is None:
-            self._set_training_button_style("idle")
 
     def _update_additional_embeddings_tab(self, model_type: ModelType):
         # additional embeddings only apply to models that support embedding training
@@ -679,8 +677,6 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
             "stopping": ("Stopping...",    False, "destructive-action"),
         }
         text, enabled, action_class = styles.get(mode, styles["idle"])
-        if mode == "idle" and self.controller.train_config.model_type.is_flux_3_klein():
-            text = "Open Sampling"
         button = self.training_button
         button.setText(text)
         button.setEnabled(enabled)

@@ -1,11 +1,22 @@
 # FLUX.3 Image Klein editing on a cloud GPU
 
-Load **FLUX.3 Klein → Image Editing** from the preset picker, or choose
-**FLUX.3 Klein** in the model list. Open the usual sampling window with
-**Open Sampling**. Image edit conditioning is on by default. Set **Input image**
-and optionally **Total Pixel Resize (MP)**. Enter an SSH host in the sample
-settings to use a cloud GPU. OneTrainer uses its configured cloud checkout path
-and saves the result in the usual custom samples folder.
+Select **FLUX.3 Klein** and load the **Fine Tune** or **LoRA** preset in
+OneTrainer. Both presets use the FLUX.3 Image Klein Base checkpoint. Use the
+usual **Model**, **Concepts**, and **Training** tabs to configure training.
+Accept the checkpoint's terms and set up Hugging Face access before loading it.
+
+In **Sampling**, add a sample and open its settings with **…**, or click
+**manual sample**. **Image edit conditioning** is enabled for new FLUX.3
+samples. Set **Input image** and optionally **Total Pixel Resize (MP)**.
+Leave resize blank for Klein's default sizing, or enter `1` for about one
+megapixel. Turn conditioning off to sample from text alone. Write a caption
+describing the desired result for sampling. The native sampler uses the live
+Fine Tune or LoRA weights and the checkpoint's Flow Match Euler scheduler.
+
+For cloud training and its samples, configure the usual **Cloud** tab.
+OneTrainer uploads local sample references and resolves their cloud paths
+for both scheduled and manual samples. An HTTP(S) reference is fetched by
+the cloud host. Prefix a path with `cloud:` to use an existing cloud file.
 
 Clone this repository into the directory used by OneTrainer Cloud. For a fresh
 cloud install, the default clone command already uses this repository. If an
@@ -19,10 +30,11 @@ cd OneTrainer
 ./install.sh
 ```
 
-Run editing from a separate Python environment so OneTrainer's pinned training
-dependencies can coexist with the newer Diffusers release. Use a CUDA-enabled
-PyTorch wheel appropriate to your cloud GPU if your provider requires a
-specific PyTorch build.
+## Standalone distilled inference CLI
+
+The optional command-line workflow uses the distilled checkpoint. To run it
+in a separate environment, use a CUDA-enabled PyTorch wheel appropriate for
+your GPU.
 
 ```bash
 python3 -m venv .venv-flux3

@@ -223,6 +223,8 @@ class LinuxCloud(BaseCloud):
 
 
     def send_commands(self,commands : TrainCommands):
+        wire_commands = commands.map_custom_samples(self.stage_sample_reference) \
+            if self.config.model_type.is_flux_3_klein() else commands
         try:
             self.command_connection.open()
             in_file,out_file,err_file=self.command_connection.client.exec_command(
@@ -230,7 +232,7 @@ class LinuxCloud(BaseCloud):
                 && cat > {shlex.quote(self.command_pipe)}'
             )
             try:
-                pickle.dump(commands,in_file)
+                pickle.dump(wire_commands,in_file)
                 in_file.flush()
                 in_file.channel.shutdown_write()
             finally:

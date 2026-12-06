@@ -11,6 +11,7 @@ from modules.util.optimizer_util import init_model_parameters
 from modules.util.TrainProgress import TrainProgress
 
 
+@factory.register(BaseModelSetup, ModelType.FLUX_3_KLEIN, TrainingMethod.FINE_TUNE)
 @factory.register(BaseModelSetup, ModelType.FLUX_2, TrainingMethod.FINE_TUNE)
 class Flux2FineTuneSetup(
     BaseFlux2Setup,

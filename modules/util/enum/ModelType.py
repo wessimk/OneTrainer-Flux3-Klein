@@ -136,7 +136,7 @@ class ModelType(Enum):
     def supports_negative_prompt(self) -> bool:
         # asymmetric dual-network CFG models drive the negative branch from a frozen unconditional network (or an
         # empty prompt), not a user-supplied negative prompt
-        return not (self.is_ideogram() or self.is_flux_3_klein())
+        return not self.is_ideogram()
 
     def has_mask_input(self) -> bool:
         return self == ModelType.STABLE_DIFFUSION_15_INPAINTING \
@@ -203,8 +203,6 @@ class ModelType(Enum):
         return _MODEL_PARTS[self]
 
     def supported_training_methods(self) -> tuple[TrainingMethod, ...]:
-        if self.is_flux_3_klein():
-            return (TrainingMethod.INFERENCE,)
         if self.is_stable_diffusion():
             return (TrainingMethod.FINE_TUNE, TrainingMethod.LORA, TrainingMethod.EMBEDDING, TrainingMethod.FINE_TUNE_VAE)
         if self.is_stable_diffusion_3() \
@@ -217,7 +215,7 @@ class ModelType(Enum):
                 or self.is_hi_dream() \
                 or self.is_chroma():
             return (TrainingMethod.FINE_TUNE, TrainingMethod.LORA, TrainingMethod.EMBEDDING)
-        if self.is_qwen() or self.is_z_image() or self.is_flux_2() or self.is_ernie() \
+        if self.is_qwen() or self.is_z_image() or self.is_flux_2() or self.is_flux_3_klein() or self.is_ernie() \
                 or self.is_anima() or self.is_krea2() or self.is_ideogram():
             return (TrainingMethod.FINE_TUNE, TrainingMethod.LORA)
         raise ValueError(f"No supported training methods defined for model type {self}")
@@ -354,7 +352,7 @@ _TRAINABLE_PARTS: dict[ModelType, tuple[str, ...]] = {
     ModelType.FLUX_DEV_1: ("transformer", "text_encoder", "text_encoder_2"),
     ModelType.FLUX_FILL_DEV_1: ("transformer", "text_encoder", "text_encoder_2"),
     ModelType.FLUX_2: ("transformer",),
-    ModelType.FLUX_3_KLEIN: (),
+    ModelType.FLUX_3_KLEIN: ("transformer",),
     ModelType.ANIMA: ("transformer",),
     ModelType.SANA: ("transformer", "text_encoder"),
     ModelType.HUNYUAN_VIDEO: ("transformer", "text_encoder", "text_encoder_2"),

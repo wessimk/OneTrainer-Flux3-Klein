@@ -41,11 +41,19 @@ class BaseFlux2Setup(
             model: Flux2Model,
             config: TrainConfig,
     ):
-        text_encoder_checkpointing_fn = enable_checkpointing_for_mistral_encoder_layers if model.is_dev() \
-            else enable_checkpointing_for_qwen3_encoder_layers
         super().setup_optimizations(model, config)
-        self._setup_model_part(model, config, "transformer", config.transformer, enable_checkpointing_for_flux2_transformer)
-        self._setup_model_part(model, config, "text_encoder", config.text_encoder, text_encoder_checkpointing_fn, disable_fp16_autocast=True)
+        if model.model_type.is_flux_3_klein():
+            text_encoder_checkpointing = None
+            transformer_checkpointing = None
+            if config.transformer.checkpointing_enabled():
+                model.transformer.enable_gradient_checkpointing()
+        else:
+            text_encoder_checkpointing = enable_checkpointing_for_mistral_encoder_layers if model.is_dev() \
+                else enable_checkpointing_for_qwen3_encoder_layers
+            transformer_checkpointing = enable_checkpointing_for_flux2_transformer
+
+        self._setup_model_part(model, config, "transformer", config.transformer, transformer_checkpointing)
+        self._setup_model_part(model, config, "text_encoder", config.text_encoder, text_encoder_checkpointing, disable_fp16_autocast=True)
         self._setup_model_part(model, config, "vae", config.vae)
 
         self._set_attention_backend(model.transformer, config.attention_mechanism, mask=False)
@@ -101,26 +109,7 @@ class BaseFlux2Setup(
             )
             latent_input = scaled_noisy_latent_image
 
-            if model.transformer.config.guidance_embeds:
-                guidance = torch.tensor([config.transformer.guidance_scale], device=self.train_device, dtype=model.train_dtype.torch_dtype())
-                guidance = guidance.expand(latent_input.shape[0])
-            else:
-                guidance = None
-
-            text_ids = model.prepare_text_ids(text_encoder_output)
-            image_ids = model.prepare_latent_image_ids(latent_input)
-            packed_latent_input = model.pack_latents(latent_input)
-
-            packed_predicted_flow = model.transformer(
-                hidden_states=packed_latent_input.to(dtype=model.train_dtype.torch_dtype()),
-                timestep=timestep / 1000,
-                guidance=guidance,
-                encoder_hidden_states=text_encoder_output.to(dtype=model.train_dtype.torch_dtype()),
-                txt_ids=text_ids,
-                img_ids=image_ids,
-                joint_attention_kwargs=None,
-                return_dict=True
-            ).sample
+            packed_predicted_flow = model.predict_flow(latent_input, text_encoder_output, timestep, sigma, config)
 
             predicted_flow = model.unpack_latents(
                 packed_predicted_flow,

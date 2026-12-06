@@ -738,6 +738,12 @@ class TrainConfig(BaseConfig):
         )
 
     def from_dict(self, data: dict, migrate: bool = True) -> 'TrainConfig':
+        if data.get("model_type") == "FLUX_3_KLEIN" and data.get("training_method") == "INFERENCE":
+            data = {
+                **data, "training_method": "LORA", "output_model_format": "DIFFUSERS_LORA",
+            }
+            if data.get("base_model_name") in (None, "", "black-forest-labs/flux-3-image-klein"):
+                data["base_model_name"] = "black-forest-labs/flux-3-image-klein-base"
         optimizer = data.get('optimizer')
         if isinstance(optimizer, dict):
             optimizer = optimizer.get('optimizer')

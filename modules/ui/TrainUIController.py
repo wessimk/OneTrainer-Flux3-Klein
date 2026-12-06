@@ -191,8 +191,10 @@ class TrainUIController:
 
     def open_sampling_tool(self, parent, view_cls):
         if self.sample_window is not None:
-            parent.show_window(self.sample_window)  # re-focus the one already open
-            return
+            if self.sample_window.model_type == self.train_config.model_type or self.training_thread is not None:
+                parent.show_window(self.sample_window)
+                return
+            self.sample_window.close()
         if not self.training_callbacks and not self.training_commands:
             controller = SampleWindowController(
                 self.train_config,

@@ -10,7 +10,6 @@ from modules.ui.CloudTabView import CloudTabView
 from modules.ui.ConceptTabController import ConceptTabController
 from modules.ui.ConceptTabView import ConceptTabView
 from modules.ui.ConvertModelUIView import ConvertModelUIView
-from modules.ui.Flux3EditWindow import Flux3EditWindow
 from modules.ui.GeneralTabController import GeneralTabController
 from modules.ui.GeneralTabView import GeneralTabView
 from modules.ui.LoraTabController import LoraTabController
@@ -98,6 +97,9 @@ class BaseTrainUIView(ABC):
         )
 
     def start_training(self):
+        if self.controller.train_config.model_type.is_flux_3_klein() and self.controller.training_thread is None:
+            self.open_sampling_tool()
+            return
         self.controller.start_training()
 
     def open_tensorboard(self):
@@ -125,10 +127,6 @@ class BaseTrainUIView(ABC):
     def open_sampling_tool(self): pass
 
     @abstractmethod
-    def open_flux3_edit_tool(self):
-        window = Flux3EditWindow(self, self.controller.train_config.cloud.onetrainer_dir)
-        self.wait_window(window)
-
     def open_manual_sample_window(self): pass
 
     @abstractmethod
@@ -315,10 +313,6 @@ class BaseTrainUIView(ABC):
                          tooltip="Open the profiling tools.")
         self.components.button(frame, 4, 1, "Open", self.open_profiling_tool)
 
-        self.components.label(frame, 5, 0, "FLUX.3 Klein Image Editing",
-                         tooltip="Edit reference images locally or on a cloud GPU")
-        self.components.button(frame, 5, 1, "Open", self.open_flux3_edit_tool)
-
 
 class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
     def __init__(self):
@@ -459,10 +453,6 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
 
     def open_sampling_tool(self):
         self.controller.open_sampling_tool(self, SampleWindowView)
-
-    def open_flux3_edit_tool(self):
-        window = Flux3EditWindow(self, self.controller.train_config.cloud.onetrainer_dir)
-        self.wait_window(window)
 
     def open_manual_sample_window(self):
         self.controller.open_manual_sample_window(self, SampleWindowView)
@@ -640,6 +630,8 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
         if self.sampling_tab:
             self.sampling_tab.refresh_ui()
         self._update_additional_embeddings_tab(model_type)
+        if self.controller.training_thread is None:
+            self._set_training_button_style("idle")
 
     def _update_additional_embeddings_tab(self, model_type: ModelType):
         # additional embeddings only apply to models that support embedding training
@@ -687,6 +679,8 @@ class TrainView(BaseTrainUIView, QMainWindow, metaclass=QtABCMeta):
             "stopping": ("Stopping...",    False, "destructive-action"),
         }
         text, enabled, action_class = styles.get(mode, styles["idle"])
+        if mode == "idle" and self.controller.train_config.model_type.is_flux_3_klein():
+            text = "Open Sampling"
         button = self.training_button
         button.setText(text)
         button.setEnabled(enabled)

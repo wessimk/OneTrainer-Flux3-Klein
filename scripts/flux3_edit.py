@@ -56,7 +56,10 @@ def run_remote(args):
         command = [
             args.remote_python, "scripts/flux3_edit.py", "--prompt", args.prompt,
             "--output", remote_output, "--seed", str(args.seed), "--steps", str(args.steps),
+            "--model", args.model,
         ]
+        if args.text_to_image:
+            command.append("--text-to-image")
         for reference in references:
             command.extend(["--image", reference])
         if args.total_pixel_resize_mp is not None:
@@ -76,8 +79,10 @@ def run_remote(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", action="append", required=True,
+    parser.add_argument("--image", action="append", default=[],
                         help="Reference image path or HTTP(S) URL. Repeat in prompt order.")
+    parser.add_argument("--model", default=MODEL, help="Diffusers checkpoint for FLUX.3 Klein.")
+    parser.add_argument("--text-to-image", action="store_true", help="Generate without image conditioning.")
     parser.add_argument("--prompt", required=True, help="Edit instruction for the prompt upsampler.")
     parser.add_argument("--output", type=Path, default=Path("edit.png"))
     parser.add_argument("--seed", type=int, default=0)
@@ -94,6 +99,12 @@ def main():
                         help="Python executable on the cloud host, relative to the checkout or absolute.")
     args = parser.parse_args()
 
+    if args.text_to_image and args.image:
+        parser.error("--text-to-image cannot be used with references")
+    if not args.text_to_image and not args.image:
+        parser.error("image conditioning requires at least one --image")
+    if args.total_pixel_resize_mp is not None and not args.image:
+        parser.error("megapixel resizing requires a reference image")
     if len(args.image) > 10:
         parser.error("FLUX.3 supports up to 10 reference images")
     if not args.prompt.strip():
@@ -119,10 +130,11 @@ def main():
     if args.total_pixel_resize_mp is not None:
         images = [resize_image(image, args.total_pixel_resize_mp) for image in images]
         dimensions = {"height": images[0].height, "width": images[0].width}
-    reference = images[0] if len(images) == 1 else images
+    if images:
+        dimensions["image"] = images[0] if len(images) == 1 else images
     manager = ComponentsManager() if args.cpu_offload else None
     pipeline = ModularPipeline.from_pretrained(
-        MODEL, workflow=WORKFLOW, components_manager=manager,
+        args.model, workflow="text2image" if args.text_to_image else WORKFLOW, components_manager=manager,
     )
     pipeline.load_components(dtype={"vae": torch.float32, "default": torch.bfloat16})
     # Keep the pretrained scheduler configuration, including the model's shift.
@@ -137,7 +149,6 @@ def main():
     with torch.inference_mode():
         result = pipeline(
             prompt=args.prompt,
-            image=reference,
             generator=torch.Generator().manual_seed(args.seed),
             num_inference_steps=args.steps,
             output="images",

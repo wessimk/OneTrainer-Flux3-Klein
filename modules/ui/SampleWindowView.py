@@ -14,7 +14,7 @@ from modules.util.ui.PySide6UIState import PySide6UIState
 from PIL.ImageQt import ImageQt
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QWidget
+from PySide6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QWidget
 
 
 class BaseSampleWindowView:
@@ -52,6 +52,7 @@ class SampleWindowView(BaseSampleWindowView, QDialog):
         QDialog.__init__(self, parent)
         BaseSampleWindowView.__init__(self, pyside6_components)
 
+        self.model_type = controller.get_model_type()
         self.setWindowTitle("Sample")
         self.resize(1200, 800)
 
@@ -65,8 +66,7 @@ class SampleWindowView(BaseSampleWindowView, QDialog):
         outer.setRowStretch(1, 1)
         outer.setColumnStretch(1, 1)
 
-        model_type = controller.get_model_type()
-        frame_controller = SampleFrameController(controller.sample, model_type)
+        frame_controller = SampleFrameController(controller.sample, self.model_type)
 
         prompt_frame = SampleFrameView(
             self, frame_controller, self.ui_state, include_settings=False, prompt_lines=3, max_prompt_lines=12,
@@ -116,6 +116,9 @@ class SampleWindowView(BaseSampleWindowView, QDialog):
             def _run():
                 try:
                     controller.do_sample(self._update_preview, self._update_progress)
+                except Exception as exc:
+                    message = str(exc)
+                    self.schedule_on_main_thread(lambda: QMessageBox.warning(self, "Sampling Failed", message))
                 finally:
                     self.schedule_on_main_thread(lambda: sample_btn.setEnabled(True))
 

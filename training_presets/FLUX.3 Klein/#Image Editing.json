@@ -1,0 +1,5 @@
+{
+    "model_type": "FLUX_3_KLEIN",
+    "training_method": "INFERENCE",
+    "base_model_name": "black-forest-labs/flux-3-image-klein"
+}

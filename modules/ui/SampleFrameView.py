@@ -47,7 +47,9 @@ class BaseSampleFrameView:
                         lines=prompt_lines, resizable=True, max_lines=max_prompt_lines,
                     )
 
-        if include_settings:
+        if include_settings and controller.model_type.is_flux_3_klein():
+            self.build_flux3_settings(bottom_frame, ui_state)
+        elif include_settings:
             # width
             self.components.label(bottom_frame, 0, 0, "width:")
             self.components.entry(bottom_frame, 0, 1, ui_state, "width")
@@ -128,6 +130,40 @@ class BaseSampleFrameView:
                                            allow_model_files=False,
                                            allow_image_files=True,
                                            )
+
+
+    def build_flux3_settings(self, frame, ui_state):
+        self.components.label(frame, 0, 0, "Image edit conditioning")
+        conditioning = self.components.switch(frame, 0, 1, ui_state, "image_edit_conditioning")
+        image_label = self.components.label(frame, 1, 0, "Input image")
+        image_entry = self.components.path_entry(
+            frame, 1, 1, ui_state, "image_edit_input", mode="file",
+            allow_model_files=False, allow_image_files=True,
+        )
+        resize_label = self.components.label(frame, 2, 0, "Total Pixel Resize (MP)")
+        resize = self.components.entry(
+            frame, 2, 1, ui_state, "total_pixel_resize_mp", placeholder="Original dimensions", allow_empty=True,
+        )
+
+        def show_image_fields(enabled):
+            for widget in (image_label, image_entry, resize_label, resize):
+                widget.setVisible(bool(enabled))
+
+        conditioning.toggled.connect(show_image_fields)
+        show_image_fields(conditioning.isChecked())
+
+        self.components.label(frame, 3, 0, "Seed")
+        self.components.entry(frame, 3, 1, ui_state, "seed")
+        self.components.label(frame, 4, 0, "Random seed")
+        self.components.switch(frame, 4, 1, ui_state, "random_seed")
+        self.components.label(frame, 5, 0, "Steps")
+        self.components.entry(frame, 5, 1, ui_state, "diffusion_steps")
+        self.components.label(frame, 6, 0, "Scheduler")
+        self.components.label(frame, 6, 1, "Flow Match Euler (checkpoint default)")
+        self.components.label(frame, 7, 0, "Cloud SSH host")
+        self.components.entry(frame, 7, 1, ui_state, "inference_ssh_host", placeholder="Local if blank")
+        self.components.label(frame, 8, 0, "CPU offload")
+        self.components.switch(frame, 8, 1, ui_state, "inference_cpu_offload")
 
 
 class SampleFrameView(BaseSampleFrameView, QWidget):

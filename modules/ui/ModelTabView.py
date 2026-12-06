@@ -76,6 +76,9 @@ class BaseModelTabView:
         self.components.path_entry(frame, 3, 1, ui_state, "base_model_name",
                                    mode="file", path_modifier=path_util.json_path_modifier)
 
+        if model_type.is_flux_3_klein():
+            return
+
         self.components.label(frame, 4, 0, "Stream From Disk",
                               tooltip="Streams tensors from disk in small groups, applying quantization as they load when enabled, to reduce peak RAM usage during loading. Turn off if you encounter compatibility issues.")
         self.components.switch(frame, 4, 1, ui_state, "stream_from_disk")
@@ -250,13 +253,14 @@ class ModelTabView(BaseModelTabView, QWidget):
         self.components._layout(left).setColumnStretch(0, 1)
 
         source = self.components.form_section(left, 0, 0, "Model Source")
-        output = self.components.form_section(left, 1, 0, "Output")
-        precision = self.components.form_section(frame, 0, 1, "Precision & Performance")
         self._build_model_source(source, self.controller, self.ui_state)
-        self._build_output(output, self.controller, self.ui_state)
-        self._build_precision(precision, self.controller, self.ui_state)
-
-        for section in (source, output, precision):
-            fit_form(section)
+        fit_form(source)
+        if not self.controller.train_config.model_type.is_flux_3_klein():
+            output = self.components.form_section(left, 1, 0, "Output")
+            precision = self.components.form_section(frame, 0, 1, "Precision & Performance")
+            self._build_output(output, self.controller, self.ui_state)
+            self._build_precision(precision, self.controller, self.ui_state)
+            fit_form(output)
+            fit_form(precision)
         self.components._pack_form(left)
         self.components._pack_form(frame)

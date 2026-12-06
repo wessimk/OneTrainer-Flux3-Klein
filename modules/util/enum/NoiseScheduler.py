@@ -4,6 +4,7 @@ from enum import Enum
 class NoiseScheduler(Enum):
     DDIM = 'DDIM'
 
+    FLOW_MATCH_EULER = 'FLOW_MATCH_EULER'
     EULER = 'EULER'
     EULER_A = 'EULER_A'
     DPMPP = 'DPMPP'

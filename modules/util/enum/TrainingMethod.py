@@ -2,6 +2,7 @@ from enum import Enum
 
 
 class TrainingMethod(Enum):
+    INFERENCE = 'INFERENCE'
     FINE_TUNE = 'FINE_TUNE'
     LORA = 'LORA'
     EMBEDDING = 'EMBEDDING'

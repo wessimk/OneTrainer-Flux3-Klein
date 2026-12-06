@@ -29,6 +29,7 @@ class ModelType(Enum):
     FLUX_DEV_1 = 'FLUX_DEV_1'
     FLUX_FILL_DEV_1 = 'FLUX_FILL_DEV_1'
     FLUX_2 = 'FLUX_2'
+    FLUX_3_KLEIN = 'FLUX_3_KLEIN'
 
     SANA = 'SANA'
 
@@ -99,6 +100,9 @@ class ModelType(Enum):
     def is_flux_2(self):
         return self == ModelType.FLUX_2
 
+    def is_flux_3_klein(self):
+        return self == ModelType.FLUX_3_KLEIN
+
     def is_chroma(self):
         return self == ModelType.CHROMA_1
 
@@ -132,7 +136,7 @@ class ModelType(Enum):
     def supports_negative_prompt(self) -> bool:
         # asymmetric dual-network CFG models drive the negative branch from a frozen unconditional network (or an
         # empty prompt), not a user-supplied negative prompt
-        return not self.is_ideogram()
+        return not (self.is_ideogram() or self.is_flux_3_klein())
 
     def has_mask_input(self) -> bool:
         return self == ModelType.STABLE_DIFFUSION_15_INPAINTING \
@@ -177,6 +181,7 @@ class ModelType(Enum):
     def is_flow_matching(self) -> bool:
         return self.is_stable_diffusion_3() \
             or self.is_flux() \
+            or self.is_flux_3_klein() \
             or self.is_chroma() \
             or self.is_qwen() \
             or self.is_anima() \
@@ -198,6 +203,8 @@ class ModelType(Enum):
         return _MODEL_PARTS[self]
 
     def supported_training_methods(self) -> tuple[TrainingMethod, ...]:
+        if self.is_flux_3_klein():
+            return (TrainingMethod.INFERENCE,)
         if self.is_stable_diffusion():
             return (TrainingMethod.FINE_TUNE, TrainingMethod.LORA, TrainingMethod.EMBEDDING, TrainingMethod.FINE_TUNE_VAE)
         if self.is_stable_diffusion_3() \
@@ -311,6 +318,7 @@ _MODEL_PARTS: dict[ModelType, tuple[str, ...]] = {
     ModelType.FLUX_DEV_1: ("transformer", "text_encoder", "text_encoder_2", "vae"),
     ModelType.FLUX_FILL_DEV_1: ("transformer", "text_encoder", "text_encoder_2", "vae"),
     ModelType.FLUX_2: ("transformer", "text_encoder", "vae"),
+    ModelType.FLUX_3_KLEIN: ("transformer", "text_encoder", "vae"),
     ModelType.ANIMA: ("transformer", "text_encoder", "vae"),
     ModelType.SANA: ("transformer", "text_encoder", "vae"),
     ModelType.HUNYUAN_VIDEO: ("transformer", "text_encoder", "text_encoder_2", "vae"),
@@ -346,6 +354,7 @@ _TRAINABLE_PARTS: dict[ModelType, tuple[str, ...]] = {
     ModelType.FLUX_DEV_1: ("transformer", "text_encoder", "text_encoder_2"),
     ModelType.FLUX_FILL_DEV_1: ("transformer", "text_encoder", "text_encoder_2"),
     ModelType.FLUX_2: ("transformer",),
+    ModelType.FLUX_3_KLEIN: (),
     ModelType.ANIMA: ("transformer",),
     ModelType.SANA: ("transformer", "text_encoder"),
     ModelType.HUNYUAN_VIDEO: ("transformer", "text_encoder", "text_encoder_2"),

@@ -11,6 +11,8 @@ from modules.util.optimizer_util import change_optimizer
 from modules.util.ui import pyside6_components
 from modules.util.ui.pyside6_util import get_theme_controller
 
+from scripts.flux3_edit import MODEL as FLUX3_KLEIN_MODEL
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QPushButton, QWidget
 
@@ -141,8 +143,10 @@ class BaseTopBarView:
         )
 
     def __change_model_type(self, model_type: ModelType):
-        self.change_model_type_callback(model_type)
+        if model_type.is_flux_3_klein() and self.controller.train_config.training_method != TrainingMethod.INFERENCE:
+            self.ui_state.get_var("base_model_name").set(FLUX3_KLEIN_MODEL)
         self.__create_training_method()
+        self.change_model_type_callback(model_type)
 
     def __load_config(self):
         self._show_open_dialog("training_configs", self.__load_current_config)

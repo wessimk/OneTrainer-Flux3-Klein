@@ -1,8 +1,11 @@
 # FLUX.3 Image Klein editing on a cloud GPU
 
-Open **Tools → FLUX.3 Klein Image Editing** in OneTrainer to set reference
-images, the edit prompt, resize, and output path. Enter an SSH host to run
-on a cloud GPU. The window shows inference logs and previews the saved edit.
+Load **FLUX.3 Klein → Image Editing** from the preset picker, or choose
+**FLUX.3 Klein** in the model list. Open the usual sampling window with
+**Open Sampling**. Image edit conditioning is on by default. Set **Input image**
+and optionally **Total Pixel Resize (MP)**. Enter an SSH host in the sample
+settings to use a cloud GPU. OneTrainer uses its configured cloud checkout path
+and saves the result in the usual custom samples folder.
 
 Clone this repository into the directory used by OneTrainer Cloud. For a fresh
 cloud install, the default clone command already uses this repository. If an

@@ -34,6 +34,7 @@ class TopBarController:
             ("Flux Dev.1", ModelType.FLUX_DEV_1),
             ("Flux Fill Dev", ModelType.FLUX_FILL_DEV_1),
             ("Flux 2 [Dev, Klein]", ModelType.FLUX_2),
+            ("FLUX.3 Klein", ModelType.FLUX_3_KLEIN),
             ("Sana", ModelType.SANA),
             ("Hunyuan Video", ModelType.HUNYUAN_VIDEO),
             ("HiDream Full", ModelType.HI_DREAM_FULL),
@@ -48,6 +49,7 @@ class TopBarController:
 
     def get_training_methods(self, model_type: ModelType) -> list[tuple[str, TrainingMethod]]:
         labels = {
+            TrainingMethod.INFERENCE: "Inference",
             TrainingMethod.FINE_TUNE: "Fine Tune",
             TrainingMethod.LORA: "LoRA",
             TrainingMethod.EMBEDDING: "Embedding",

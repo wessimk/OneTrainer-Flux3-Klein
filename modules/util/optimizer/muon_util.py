@@ -40,6 +40,11 @@ def build_muon_adam_key_fn(
                     'transformer_blocks',
                     'encoder.block', # TE (T5)
                 ]
+            case ModelType.FLUX_3_KLEIN:
+                default_patterns = [
+                    'mode_blocks', # Image, reference, and text blocks
+                    'single_transformer_blocks',
+                ]
             case ModelType.HI_DREAM_FULL:
                 default_patterns = [
                     'caption_projection',

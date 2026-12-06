@@ -932,6 +932,12 @@ def create_optimizer(
 
         optimizer.load_state_dict(state_dict)
 
+    if optimizer_config.optimizer == Optimizer.MUON_ADV:
+        for group in optimizer.param_groups:
+            # adv-optm 2.6.3 reads this before dispatching the compiled step,
+            # but its factored state initializer does not set it.
+            group.setdefault("actual_state_precision", group["state_precision"])
+
     return optimizer
 
 

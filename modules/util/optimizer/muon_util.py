@@ -44,6 +44,9 @@ def build_muon_adam_key_fn(
                 default_patterns = [
                     'mode_blocks', # Image, reference, and text blocks
                     'single_transformer_blocks',
+                    'timestep_embedder.linear_2', # Hidden-to-hidden timestep projection
+                    'early_stream_modulations',
+                    'single_stream_modulations',
                 ]
             case ModelType.HI_DREAM_FULL:
                 default_patterns = [
